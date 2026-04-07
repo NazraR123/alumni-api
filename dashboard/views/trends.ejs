@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Trends  Alumni Analytics</title>
+  <link rel="stylesheet" href="/public/css/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+  .legend-bar {
+    background:#FFFFFF;border-radius:10px;padding:14px 20px;
+    margin-bottom:20px;font-size:13px;font-weight:600;color:#444;
+    box-shadow:0 2px 8px rgba(0,0,0,0.06);
+  }
+  .legend-dot {
+    display:inline-block;width:14px;height:14px;
+    border-radius:50%;margin-right:6px;vertical-align:middle;
+  }
+  .legend-dot.critical    { background:#C62828; }
+  .legend-dot.significant { background:#E65100; }
+  .legend-dot.emerging    { background:#F9A825; }
+  .chart-header {
+    display:flex;justify-content:space-between;
+    align-items:flex-start;margin-bottom:16px;
+  }
+  .dl-btn {
+    padding:6px 12px;background:#E8EAF6;color:#1A237E;
+    border:none;border-radius:6px;font-size:12px;
+    font-weight:600;cursor:pointer;white-space:nowrap;
+  }
+  .dl-btn:hover { background:#C5CAE9; }
+  </style>
+</head>
+<body>
+
+<nav class="navbar">
+  <a href="/dashboard" class="logo"> Alumni<span>Analytics</span></a>
+  <div class="nav-links">
+    <a href="/dashboard"> Dashboard</a>
+    <a href="/alumni"> Alumni</a>
+    <a href="/trends" class="active"> Trends</a>
+    <a href="/bidding"> Bidding</a>
+    <span class="nav-user"> <%= user.email %></span>
+    <a href="/logout" class="logout">Logout</a>
+  </div>
+</nav>
+
+<div class="container">
+
+  <div class="page-header">
+    <h1>Analytics & Trends</h1>
+    <p>Real-time curriculum intelligence from alumni professional data</p>
+  </div>
+
+  <!-- EXPORT -->
+  <div class="export-bar">
+    <button class="export-btn export-csv" onclick="exportAllCSV()"> Export CSV</button>
+    <button class="export-btn export-pdf" onclick="window.print()"> Export PDF</button>
+  </div>
+
+  <!-- COLOR CODED LEGEND -->
+  <div class="legend-bar">
+    <span class="legend-dot critical"></span> Critical Gap (5+ alumni)
+    <span class="legend-dot significant" style="margin-left:20px"></span> Significant (3-4 alumni)
+    <span class="legend-dot emerging" style="margin-left:20px"></span> Emerging (1-2 alumni)
+  </div>
+
+  <!-- ROW 1 -->
+  <div class="charts-grid">
+    <div class="chart-card">
+      <div class="chart-header">
+        <div><h3> Curriculum Skills Gap</h3><p>Certifications acquired after graduation</p></div>
+        <button class="dl-btn" onclick="downloadChart('skillsGapChart','skills_gap')"> Save</button>
+      </div>
+      <canvas id="skillsGapChart"></canvas>
+    </div>
+    <div class="chart-card">
+      <div class="chart-header">
+        <div><h3> Employment by Industry</h3><p>Alumni across industry sectors</p></div>
+        <button class="dl-btn" onclick="downloadChart('employmentChart','employment')"> Save</button>
+      </div>
+      <canvas id="employmentChart"></canvas>
+    </div>
+  </div>
+
+  <!-- ROW 2 -->
+  <div class="charts-grid">
+    <div class="chart-card">
+      <div class="chart-header">
+        <div><h3> Top Job Titles</h3><p>Most common roles held by alumni</p></div>
+        <button class="dl-btn" onclick="downloadChart('jobTitlesChart','job_titles')"> Save</button>
+      </div>
+      <canvas id="jobTitlesChart"></canvas>
+    </div>
+    <div class="chart-card">
+      <div class="chart-header">
+        <div><h3> Top Employers</h3><p>Companies hiring the most alumni</p></div>
+        <button class="dl-btn" onclick="downloadChart('employersChart','employers')"> Save</button>
+      </div>
+      <canvas id="employersChart"></canvas>
+    </div>
+  </div>
+
+  <!-- ROW 3 -->
+  <div class="charts-grid">
+    <div class="chart-card">
+      <div class="chart-header">
+        <div><h3> Certification Trends</h3><p>Growth in certifications over time</p></div>
+        <button class="dl-btn" onclick="downloadChart('certTrendsChart','cert_trends')"> Save</button>
+      </div>
+      <canvas id="certTrendsChart"></canvas>
+    </div>
+    <div class="chart-card">
+      <div class="chart-header">
+        <div><h3> Professional Skills Radar</h3><p>Alumni development across skill categories</p></div>
+        <button class="dl-btn" onclick="downloadChart('radarChart','radar')"> Save</button>
+      </div>
+      <canvas id="radarChart"></canvas>
+    </div>
+  </div>
+
+  <!-- ROW 4 -->
+  <div class="charts-grid">
+    <div class="chart-card">
+      <div class="chart-header">
+        <div><h3> Most Popular Courses</h3><p>Professional development courses completed</p></div>
+        <button class="dl-btn" onclick="downloadChart('coursesChart','courses')"> Save</button>
+      </div>
+      <canvas id="coursesChart"></canvas>
+    </div>
+    <div class="chart-card">
+      <div class="chart-header">
+        <div><h3> Degree Distribution</h3><p>Degree programmes among alumni</p></div>
+        <button class="dl-btn" onclick="downloadChart('degreesChart','degrees')"> Save</button>
+      </div>
+      <canvas id="degreesChart"></canvas>
+    </div>
+  </div>
+
+</div>
+
+<script>
+//  DATA 
+const skillsGap    = <%- skillsGap %>;
+const employment   = <%- employment %>;
+const topJobs      = <%- topJobs %>;
+const topEmployers = <%- topEmployers %>;
+const certTrends   = <%- certTrends %>;
+const courses      = <%- courses %>;
+const degrees      = <%- degrees %>;
+
+const COLORS = ['#1565C0','#2E7D32','#E65100','#6A1B9A','#BF360C','#00838F','#AD1457','#558B2F','#4527A0','#FF8F00'];
+
+// Color-code based on count value
+function getBarColors(data) {
+  return data.map(d => {
+    const v = d.count || 0;
+    if (v >= 5) return '#C62828';
+    if (v >= 3) return '#E65100';
+    return '#F9A825';
+  });
+}
+
+const charts = {};
+
+function makeChart(id, type, labels, data, label, colors) {
+  const ctx = document.getElementById(id);
+  if (!ctx) return;
+  charts[id] = new Chart(ctx, {
+    type,
+    data: {
+      labels,
+      datasets: [{
+        label,
+        data,
+        backgroundColor: colors,
+        borderColor: type === 'line' ? '#1565C0' : colors,
+        borderWidth: type === 'line' ? 3 : 1,
+        fill: type === 'line',
+        tension: 0.4,
+        pointBackgroundColor: '#1565C0',
+        pointRadius: 5
+      }]
+    },
+    options: {
+      responsive: true,
+      animation: { duration: 800 },
+      plugins: {
+        legend: { display: ['pie','doughnut','radar'].includes(type), position: 'bottom' },
+        tooltip: { enabled: true }
+      },
+      scales: ['bar','line'].includes(type) ? {
+        y: { beginAtZero: true, ticks: { stepSize: 1 }, grid: { color: '#F5F5F5' } },
+        x: { ticks: { maxRotation: 35, font: { size: 11 } }, grid: { display: false } }
+      } : {}
+    }
+  });
+}
+
+function noData(id) {
+  const el = document.getElementById(id);
+  if (el) el.insertAdjacentHTML('afterend','<p style="color:#aaa;text-align:center;padding:20px;font-size:13px">No data yet  add alumni profiles first</p>');
+}
+
+function downloadChart(id, name) {
+  const a = document.createElement('a');
+  a.download = name + '_chart.png';
+  a.href = document.getElementById(id).toDataURL('image/png');
+  a.click();
+}
+
+//  CHART 1: Skills Gap  bar 
+skillsGap.length > 0
+  ? makeChart('skillsGapChart','bar', skillsGap.map(d=>d.name), skillsGap.map(d=>d.count), 'Alumni', getBarColors(skillsGap))
+  : noData('skillsGapChart');
+
+//  CHART 2: Employment  doughnut 
+employment.length > 0
+  ? makeChart('employmentChart','doughnut', employment.map(d=>d.name), employment.map(d=>d.count), 'Alumni', COLORS)
+  : noData('employmentChart');
+
+//  CHART 3: Job Titles  bar 
+topJobs.length > 0
+  ? makeChart('jobTitlesChart','bar', topJobs.map(d=>d.title), topJobs.map(d=>d.count), 'Alumni', getBarColors(topJobs))
+  : noData('jobTitlesChart');
+
+//  CHART 4: Employers  pie 
+topEmployers.length > 0
+  ? makeChart('employersChart','pie', topEmployers.map(d=>d.company), topEmployers.map(d=>d.count), 'Alumni', COLORS)
+  : noData('employersChart');
+
+//  CHART 5: Cert Trends  line 
+certTrends.length > 0
+  ? makeChart('certTrendsChart','line', certTrends.map(d=>d.month), certTrends.map(d=>d.count), 'Certifications', ['rgba(21,101,192,0.3)'])
+  : noData('certTrendsChart');
+
+//  CHART 6: Radar 
+new Chart(document.getElementById('radarChart'), {
+  type: 'radar',
+  data: {
+    labels: ['Certifications','Degrees','Courses','Licences','Employment'],
+    datasets: [{
+      label: 'Alumni Profile Strength',
+      data: [skillsGap.length, degrees.length, courses.length, 2, topJobs.length],
+      backgroundColor: 'rgba(26,35,126,0.2)',
+      borderColor: '#1A237E',
+      borderWidth: 2,
+      pointBackgroundColor: '#1A237E',
+      pointRadius: 5
+    }]
+  },
+  options: {
+    responsive: true,
+    animation: { duration: 800 },
+    plugins: { legend: { display: true, position: 'bottom' } },
+    scales: { r: { beginAtZero: true, ticks: { stepSize: 1 }, grid: { color: '#E0E0E0' } } }
+  }
+});
+
+//  CHART 7: Courses  bar 
+courses.length > 0
+  ? makeChart('coursesChart','bar', courses.map(d=>d.title), courses.map(d=>d.count), 'Completions', getBarColors(courses))
+  : noData('coursesChart');
+
+//  CHART 8: Degrees  doughnut 
+degrees.length > 0
+  ? makeChart('degreesChart','doughnut', degrees.map(d=>d.title), degrees.map(d=>d.count), 'Alumni', COLORS)
+  : noData('degreesChart');
+
+//  EXPORT CSV 
+function exportAllCSV() {
+  let csv = 'Category,Name,Count\n';
+  skillsGap.forEach(d => csv += `Skills Gap,"${d.name}",${d.count}\n`);
+  employment.forEach(d => csv += `Employment,"${d.name}",${d.count}\n`);
+  topJobs.forEach(d => csv += `Job Title,"${d.title}",${d.count}\n`);
+  topEmployers.forEach(d => csv += `Employer,"${d.company}",${d.count}\n`);
+  courses.forEach(d => csv += `Course,"${d.title}",${d.count}\n`);
+  degrees.forEach(d => csv += `Degree,"${d.title}",${d.count}\n`);
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv], { type:'text/csv' }));
+  a.download = 'alumni_analytics.csv';
+  a.click();
+}
+</script>
+</body>
+</html>

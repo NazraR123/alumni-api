@@ -11,6 +11,16 @@ const apiKeySchema = new mongoose.Schema({
   keyName: { type: String, default: 'My API Key' },
   token: { type: String, required: true, unique: true },
   isActive: { type: Boolean, default: true },
+  permissions: {
+    type: [String],
+    default: ['read:alumni_of_day'],
+    enum: ['read:alumni', 'read:analytics', 'read:alumni_of_day', 'read:donations']
+  },
+  clientType: {
+    type: String,
+    enum: ['analytics_dashboard', 'mobile_ar', 'general'],
+    default: 'general'
+  },
   usageLogs: [usageLogSchema]
 }, { timestamps: true });
 

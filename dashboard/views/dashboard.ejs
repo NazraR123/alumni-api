@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard  Alumni Analytics</title>
+  <link rel="stylesheet" href="/public/css/style.css">
+</head>
+<body>
+
+<!-- NAVBAR -->
+<nav class="navbar">
+  <a href="/dashboard" class="logo"> Alumni<span>Analytics</span></a>
+  <div class="nav-links">
+    <a href="/dashboard" class="active"> Dashboard</a>
+    <a href="/alumni"> Alumni</a>
+    <a href="/trends"> Trends</a>
+    <span class="nav-user"> <%= user.email %></span>
+    <a href="/logout" class="logout">Logout</a>
+  </div>
+</nav>
+
+<div class="container">
+
+  <!-- PAGE HEADER -->
+  <div class="page-header">
+    <h1>University Analytics Dashboard</h1>
+    <p>Real-time intelligence from alumni professional profiles</p>
+  </div>
+
+  <!-- STAT CARDS -->
+  <div class="stats-grid">
+    <div class="stat-card blue">
+      <div class="stat-icon"></div>
+      <div class="stat-value"><%= summary.totalAlumni %></div>
+      <div class="stat-label">Total Alumni</div>
+    </div>
+    <div class="stat-card green">
+      <div class="stat-icon"></div>
+      <div class="stat-value"><%= summary.totalCertifications %></div>
+      <div class="stat-label">Certifications</div>
+    </div>
+    <div class="stat-card orange">
+      <div class="stat-icon"></div>
+      <div class="stat-value"><%= summary.totalDegrees %></div>
+      <div class="stat-label">Degrees</div>
+    </div>
+    <div class="stat-card purple">
+      <div class="stat-icon"></div>
+      <div class="stat-value"><%= summary.totalEmploymentRecords %></div>
+      <div class="stat-label">Employment Records</div>
+    </div>
+    <div class="stat-card red">
+      <div class="stat-icon"></div>
+      <div class="stat-value"><%= summary.totalCourses %></div>
+      <div class="stat-label">Courses Completed</div>
+    </div>
+  </div>
+
+  <!-- QUICK LINKS -->
+  <div class="charts-grid">
+    <div class="chart-card" style="cursor:pointer" onclick="window.location='/alumni'">
+      <h3> View All Alumni</h3>
+      <p>Browse and filter alumni profiles by programme, graduation date and industry</p>
+      <div style="margin-top:20px">
+        <a href="/alumni" style="background:#1A237E;color:white;padding:10px 20px;border-radius:8px;text-decoration:none;font-weight:600">View Alumni </a>
+      </div>
+    </div>
+    <div class="chart-card" style="cursor:pointer" onclick="window.location='/trends'">
+      <h3> Analytics & Trends</h3>
+      <p>View charts showing skills gaps, employment trends, top employers and more</p>
+      <div style="margin-top:20px">
+        <a href="/trends" style="background:#2E7D32;color:white;padding:10px 20px;border-radius:8px;text-decoration:none;font-weight:600">View Trends </a>
+      </div>
+    </div>
+  </div>
+
+</div>
+</body>
+</html>

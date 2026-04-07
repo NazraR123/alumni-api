@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bidding  Alumni Dashboard</title>
+  <link rel="stylesheet" href="/public/css/style.css">
+</head>
+<body>
+
+<nav class="navbar">
+  <a href="/dashboard" class="logo"> Alumni<span>Analytics</span></a>
+  <div class="nav-links">
+    <a href="/dashboard"> Dashboard</a>
+    <a href="/alumni"> Alumni</a>
+    <a href="/trends"> Trends</a>
+    <a href="/bidding" class="active"> Bidding</a>
+    <span class="nav-user"> <%= user.email %></span>
+    <a href="/logout" class="logout">Logout</a>
+  </div>
+</nav>
+
+<div class="container">
+
+  <div class="page-header">
+    <h1>Bidding System</h1>
+    <p>Bid for the Alumni of the Day featured slot</p>
+  </div>
+
+  <!-- MESSAGES -->
+  <% if (error) { %><div class="alert alert-error"><%= error %></div><% } %>
+  <% if (success) { %><div class="alert alert-success"><%= success %></div><% } %>
+
+  <div class="stats-grid">
+
+    <!-- MONTHLY LIMIT -->
+    <div class="stat-card purple">
+      <div class="stat-icon"></div>
+      <div class="stat-value"><%= monthlyLimit.remaining %></div>
+      <div class="stat-label">Slots Remaining This Month (<%= monthlyLimit.used %>/<%= monthlyLimit.max %> used)</div>
+    </div>
+
+    <!-- TOMORROW SLOT -->
+    <div class="stat-card blue">
+      <div class="stat-icon"></div>
+      <div class="stat-value"><%= tomorrowSlot.totalBidsPlaced %></div>
+      <div class="stat-label">Bids Placed for Tomorrow</div>
+    </div>
+
+    <!-- MY BID STATUS -->
+    <div class="stat-card <%= tomorrowSlot.myCurrentBid ? (bidStatus === 'WINNING' ? 'green' : 'orange') : 'red' %>">
+      <div class="stat-icon"><%= tomorrowSlot.myCurrentBid ? (bidStatus === 'WINNING' ? '' : '') : '' %></div>
+      <div class="stat-value"><%= tomorrowSlot.myCurrentBid ? bidStatus : 'NO BID' %></div>
+      <div class="stat-label">My Current Status</div>
+    </div>
+
+  </div>
+
+  <div class="charts-grid">
+
+    <!-- PLACE / UPDATE BID -->
+    <div class="chart-card">
+      <h3><%= tomorrowSlot.myCurrentBid ? ' Update Your Bid' : ' Place a Bid' %></h3>
+      <p><%= tomorrowSlot.myCurrentBid ? 'Increase your bid to improve your chances. Decrease not allowed.' : 'Place a blind bid for tomorrows featured slot.' %></p>
+
+      <% if (monthlyLimit.remaining > 0) { %>
+        <form action="/bidding/<%= tomorrowSlot.myCurrentBid ? 'update' : 'place' %>" method="POST" style="margin-top:20px">
+          <div class="form-group">
+            <label>Bid Amount (£ pounds)</label>
+            <input type="number"
+              name="amount"
+              min="<%= tomorrowSlot.myCurrentBid ? tomorrowSlot.myCurrentBid.amount + 1 : 1 %>"
+              placeholder="<%= tomorrowSlot.myCurrentBid ? 'Must be higher than ' + tomorrowSlot.myCurrentBid.amount : 'Enter amount e.g. 250' %>"
+              required
+              style="width:100%;padding:12px;border:2px solid #E0E0E0;border-radius:8px;font-size:16px">
+          </div>
+          <button type="submit" class="btn" style="margin-top:10px">
+            <%= tomorrowSlot.myCurrentBid ? ' Increase Bid' : ' Place Bid' %>
+          </button>
+        </form>
+      <% } else { %>
+        <div class="alert alert-error" style="margin-top:20px">Monthly limit reached. You cannot bid anymore this month.</div>
+      <% } %>
+
+      <!-- CANCEL BID -->
+      <% if (tomorrowSlot.myCurrentBid) { %>
+        <form action="/bidding/cancel" method="POST" style="margin-top:12px">
+          <button type="submit" style="width:100%;padding:12px;background:#FFEBEE;color:#C62828;border:2px solid #FFCDD2;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer">
+             Cancel My Bid
+          </button>
+        </form>
+      <% } %>
+    </div>
+
+    <!-- BID HISTORY -->
+    <div class="chart-card">
+      <h3> My Bid History</h3>
+      <p>Your recent bidding activity</p>
+      <% if (bidHistory.length === 0) { %>
+        <p style="color:#aaa;text-align:center;padding:30px">No bids placed yet</p>
+      <% } else { %>
+        <table style="margin-top:16px">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Amount</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% bidHistory.forEach(b => { %>
+              <tr>
+                <td><%= new Date(b.bidDate).toLocaleDateString() %></td>
+                <td><%= b.amount %></td>
+                <td>
+                  <span class="badge <%= b.status === 'won' ? 'badge-green' : b.status === 'active' ? 'badge-blue' : 'badge-orange' %>">
+                    <%= b.status.toUpperCase() %>
+                  </span>
+                </td>
+              </tr>
+            <% }); %>
+          </tbody>
+        </table>
+      <% } %>
+    </div>
+
+  </div>
+</div>
+</body>
+</html>

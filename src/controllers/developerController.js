@@ -1,23 +1,36 @@
 const crypto = require('crypto');
 const ApiKey = require('../models/ApiKey');
 const Profile = require('../models/Profile');
-const User = require('../models/User');
 
-// -- GENERATE API KEY ------------------------------------------
+//  GENERATE API KEY 
 const generateKey = async (req, res) => {
   try {
-    const { keyName } = req.body;
+    const { keyName, clientType } = req.body;
+
+    // Set permissions based on client type
+    let permissions = ['read:alumni_of_day']; // default
+    if (clientType === 'analytics_dashboard') {
+      permissions = ['read:alumni', 'read:analytics'];
+    } else if (clientType === 'mobile_ar') {
+      permissions = ['read:alumni_of_day'];
+    }
+
     const token = crypto.randomBytes(32).toString('hex');
     const apiKey = await ApiKey.create({
       owner: req.user._id,
       keyName: keyName || 'My API Key',
-      token
+      token,
+      clientType: clientType || 'general',
+      permissions
     });
+
     res.status(201).json({
       message: 'API key generated successfully',
       keyName: apiKey.keyName,
       token: apiKey.token,
       id: apiKey._id,
+      clientType: apiKey.clientType,
+      permissions: apiKey.permissions,
       warning: 'Save this token now! It will not be shown again.'
     });
   } catch (error) {
@@ -26,7 +39,7 @@ const generateKey = async (req, res) => {
   }
 };
 
-// -- LIST MY API KEYS ------------------------------------------
+//  LIST MY API KEYS 
 const listKeys = async (req, res) => {
   try {
     const keys = await ApiKey.find({ owner: req.user._id });
@@ -35,6 +48,8 @@ const listKeys = async (req, res) => {
       keys: keys.map(k => ({
         id: k._id,
         keyName: k.keyName,
+        clientType: k.clientType,
+        permissions: k.permissions,
         isActive: k.isActive,
         createdAt: k.createdAt,
         totalUsage: k.usageLogs.length
@@ -46,7 +61,7 @@ const listKeys = async (req, res) => {
   }
 };
 
-// -- REVOKE API KEY --------------------------------------------
+//  REVOKE API KEY 
 const revokeKey = async (req, res) => {
   try {
     const { keyId } = req.params;
@@ -61,7 +76,7 @@ const revokeKey = async (req, res) => {
   }
 };
 
-// -- VIEW KEY STATISTICS ---------------------------------------
+//  VIEW KEY STATISTICS 
 const getKeyStats = async (req, res) => {
   try {
     const { keyId } = req.params;
@@ -69,9 +84,11 @@ const getKeyStats = async (req, res) => {
     if (!apiKey) return res.status(404).json({ error: 'API key not found' });
     res.json({
       keyName: apiKey.keyName,
+      clientType: apiKey.clientType,
+      permissions: apiKey.permissions,
       isActive: apiKey.isActive,
       totalUsage: apiKey.usageLogs.length,
-      usageLogs: apiKey.usageLogs.slice(-20) // last 20 uses
+      usageLogs: apiKey.usageLogs.slice(-20)
     });
   } catch (error) {
     console.error('Key stats error:', error);
@@ -79,17 +96,15 @@ const getKeyStats = async (req, res) => {
   }
 };
 
-// -- GET ALUMNI OF THE DAY (public endpoint) -------------------
+//  GET ALUMNI OF THE DAY 
 const getAlumniOfDay = async (req, res) => {
   try {
-    // Find currently active alumni profile
-    const profile = await Profile.findOne({ isActiveToday: true })
-      .populate('user', 'email');
-
-    if (!profile) {
-      return res.status(404).json({ error: 'No Alumni of the Day selected yet' });
+    // Check permission
+    if (!req.apiKey.permissions.includes('read:alumni_of_day')) {
+      return res.status(403).json({ error: 'Forbidden - requires read:alumni_of_day permission' });
     }
-
+    const profile = await Profile.findOne({ isActiveToday: true }).populate('user', 'email');
+    if (!profile) return res.status(404).json({ error: 'No Alumni of the Day selected yet' });
     res.json({
       alumniOfDay: {
         fullName: profile.fullName,

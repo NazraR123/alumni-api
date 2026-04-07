@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Alumni  Analytics Dashboard</title>
+  <link rel="stylesheet" href="/public/css/style.css">
+</head>
+<body>
+
+<nav class="navbar">
+  <a href="/dashboard" class="logo"> Alumni<span>Analytics</span></a>
+  <div class="nav-links">
+    <a href="/dashboard"> Dashboard</a>
+    <a href="/alumni" class="active"> Alumni</a>
+    <a href="/trends"> Trends</a>
+    <span class="nav-user"> <%= user.email %></span>
+    <a href="/logout" class="logout">Logout</a>
+  </div>
+</nav>
+
+<div class="container">
+
+  <div class="page-header">
+    <h1>Alumni Directory</h1>
+    <p>Browse and filter <%= total %> alumni profiles</p>
+  </div>
+
+  <!-- EXPORT BUTTONS -->
+  <div class="export-bar">
+    <button class="export-btn export-csv" onclick="exportCSV()"> Export CSV</button>
+    <button class="export-btn export-pdf" onclick="exportPDF()"> Export PDF</button>
+  </div>
+
+  <!-- FILTER BAR -->
+  <div class="filter-bar">
+    <input type="text" id="searchInput" placeholder=" Search by name..." onkeyup="filterTable()">
+    <select id="sectorFilter" onchange="filterTable()">
+      <option value="">All Industries</option>
+      <option value="Software">Software</option>
+      <option value="Finance">Finance</option>
+      <option value="Healthcare">Healthcare</option>
+      <option value="Education">Education</option>
+      <option value="Marketing">Marketing</option>
+    </select>
+    <button class="filter-btn" onclick="clearFilters()">Clear Filters</button>
+  </div>
+
+  <!-- ALUMNI TABLE -->
+  <div class="table-card">
+    <table id="alumniTable">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Current Role</th>
+          <th>Company</th>
+          <th>Degrees</th>
+          <th>Certifications</th>
+          <th>Courses</th>
+          <th>LinkedIn</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% if (alumni.length === 0) { %>
+          <tr><td colspan="7" style="text-align:center;color:#888;padding:40px">No alumni data found. Add alumni profiles first.</td></tr>
+        <% } %>
+        <% alumni.forEach(function(a) { %>
+          <tr>
+            <td><strong><%= a.fullName || 'Unknown' %></strong></td>
+            <td>
+              <% if (a.employmentHistory && a.employmentHistory.length > 0) { %>
+                <span class="badge badge-blue"><%= a.employmentHistory[a.employmentHistory.length-1].role || 'N/A' %></span>
+              <% } else { %>  <% } %>
+            </td>
+            <td>
+              <% if (a.employmentHistory && a.employmentHistory.length > 0) { %>
+                <%= a.employmentHistory[a.employmentHistory.length-1].company || 'N/A' %>
+              <% } else { %>  <% } %>
+            </td>
+            <td><span class="badge badge-orange"><%= a.degrees ? a.degrees.length : 0 %></span></td>
+            <td><span class="badge badge-green"><%= a.certifications ? a.certifications.length : 0 %></span></td>
+            <td><span class="badge badge-blue"><%= (a.professionalCourses ? a.professionalCourses.length : 0) %></span></td>
+            <td>
+              <% if (a.linkedinUrl) { %>
+                <a href="<%= a.linkedinUrl %>" target="_blank" style="color:#1565C0;font-size:13px">View Profile</a>
+              <% } else { %>  <% } %>
+            </td>
+          </tr>
+        <% }); %>
+      </tbody>
+    </table>
+  </div>
+
+</div>
+
+<script>
+// Filter table by search and sector
+function filterTable() {
+  const search = document.getElementById('searchInput').value.toLowerCase();
+  const sector = document.getElementById('sectorFilter').value.toLowerCase();
+  const rows = document.querySelectorAll('#alumniTable tbody tr');
+  rows.forEach(row => {
+    const text = row.textContent.toLowerCase();
+    const matchSearch = text.includes(search);
+    const matchSector = !sector || text.includes(sector);
+    row.style.display = matchSearch && matchSector ? '' : 'none';
+  });
+}
+
+// Clear filters
+function clearFilters() {
+  document.getElementById('searchInput').value = '';
+  document.getElementById('sectorFilter').value = '';
+  filterTable();
+}
+
+// Export to CSV
+function exportCSV() {
+  const rows = document.querySelectorAll('#alumniTable tr');
+  let csv = '';
+  rows.forEach(row => {
+    const cols = row.querySelectorAll('th, td');
+    const line = Array.from(cols).map(c => '"' + c.innerText.replace(/"/g,'""') + '"').join(',');
+    csv += line + '\n';
+  });
+  const blob = new Blob([csv], { type: 'text/csv' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'alumni_export.csv';
+  a.click();
+}
+
+// Export to PDF (print dialog)
+function exportPDF() {
+  window.print();
+}
+</script>
+</body>
+</html>
